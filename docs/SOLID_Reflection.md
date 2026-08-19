@@ -22,45 +22,25 @@ This separation prevents one class from becoming responsible for the entire appl
 
 The system is open for extension and closed for modification through the strategy interfaces.
 
-For example, a new driver matching strategy can be added:
+A new driver matching strategy can be added by implementing the `RideMatchingStrategy` interface.
 
-```java
-public class RatingBasedDriverStrategy
-        implements RideMatchingStrategy {
-    
-    // implementation
-}
-```
+For example, a future `RatingBasedDriverStrategy` could provide a different driver selection algorithm without requiring changes to the existing `RideService` logic.
 
-The existing `RideService` does not need to be modified.
+Similarly, a new fare strategy can implement the `FareStrategy` interface without changing the core ride service.
 
-Similarly, a new fare strategy can implement:
-
-```java
-FareStrategy
-```
-
-without changing the core ride service.
+This allows the system to grow without repeatedly modifying existing business logic.
 
 ## 3. Liskov Substitution Principle
 
-Both:
+Both `NearestDriverStrategy` and `LeastActiveDriverStrategy` implement `RideMatchingStrategy`.
 
-* `NearestDriverStrategy`
-* `LeastActiveDriverStrategy`
+Either implementation can be supplied to `RideService`.
 
-implement `RideMatchingStrategy`.
+Likewise, `DefaultFareStrategy` and `PeakHourFareStrategy` implement `FareStrategy`.
 
-Either implementation can be passed to `RideService`.
+The service can work with any valid implementation of these interfaces without needing to know the concrete class.
 
-Likewise:
-
-* `DefaultFareStrategy`
-* `PeakHourFareStrategy`
-
-can both be substituted wherever `FareStrategy` is expected.
-
-The service does not need to know which concrete implementation it receives.
+Therefore, the strategy implementations remain interchangeable.
 
 ## 4. Interface Segregation Principle
 
@@ -72,95 +52,78 @@ The application uses small, focused interfaces.
 
 Classes implementing these interfaces are not forced to implement unrelated methods.
 
+This keeps the interfaces simple and focused.
+
 ## 5. Dependency Inversion Principle
 
-`RideService` depends on the abstractions:
+`RideService` depends on the abstractions `RideMatchingStrategy` and `FareStrategy` rather than directly depending on concrete strategy classes.
 
-```java
-RideMatchingStrategy
-FareStrategy
-```
+These strategy dependencies are provided through the `RideService` constructor.
 
-rather than directly depending on:
+This means that different matching and pricing algorithms can be supplied without changing the internal ride-management logic.
 
-```java
-NearestDriverStrategy
-DefaultFareStrategy
-```
+This reduces coupling between `RideService` and individual strategy implementations.
 
-These dependencies are provided through the constructor.
+## 6. DRY — Don't Repeat Yourself
 
-For example:
+Business logic is centralized inside the service and strategy layers.
 
-```java
-new RideService(
-    driverService,
-    new NearestDriverStrategy(),
-    new DefaultFareStrategy()
-);
-```
+The console application does not duplicate driver allocation or fare calculation logic.
 
-This makes the ride service loosely coupled and allows different strategies to be composed.
+Driver matching is handled by `RideMatchingStrategy`.
 
-## 6. DRY
+Fare calculation is handled by `FareStrategy`.
 
-Ride allocation and fare calculation are centralized in their respective services and strategies.
+This avoids repeating the same business logic in multiple places.
 
-The console layer does not duplicate business logic.
-
-## 7. KISS
+## 7. KISS — Keep It Simple
 
 The application uses simple Java classes and in-memory collections.
 
-No database, external API, web server, or unnecessary infrastructure is introduced because these are outside the MVP requirements.
+No unnecessary database, web server, external API, or infrastructure has been introduced.
 
-## 8. YAGNI
+The implementation focuses on the required MVP functionality.
+
+## 8. YAGNI — You Aren't Gonna Need It
 
 Only functionality required by the assignment has been implemented.
 
-Potential future features such as:
+Potential future features such as payment processing, authentication, GPS integration, database persistence, and notifications have intentionally not been added.
 
-* Payment processing
-* Authentication
-* GPS integration
-* Database persistence
-* Notifications
-* Multiple riders per trip
-
-have intentionally not been added.
+This keeps the current implementation focused and maintainable.
 
 ## 9. Law of Demeter
 
-Classes communicate with their direct collaborators rather than navigating through deeply nested object structures.
+Classes communicate primarily with their direct collaborators.
 
-The service layer communicates directly with:
+For example, `RideService` works directly with `DriverService`, `RideMatchingStrategy`, and `FareStrategy`.
 
-* `DriverService`
-* `RideMatchingStrategy`
-* `FareStrategy`
+The console layer communicates with the appropriate service classes instead of navigating through deeply nested object relationships.
 
-The console layer communicates directly with the appropriate services.
+This reduces unnecessary coupling between components.
 
 ## 10. Overall Design
 
-The design uses composition rather than inheritance for selecting algorithms.
+The application uses composition rather than inheritance for selecting algorithms.
 
-The main extension points are:
+Driver matching is represented by the `RideMatchingStrategy` abstraction.
 
-```text
-RideMatchingStrategy
-        ↓
-NearestDriverStrategy
-LeastActiveDriverStrategy
-```
+Its implementations include:
 
-and:
+- `NearestDriverStrategy`
+- `LeastActiveDriverStrategy`
 
-```text
-FareStrategy
-        ↓
-DefaultFareStrategy
-PeakHourFareStrategy
-```
+Fare calculation is represented by the `FareStrategy` abstraction.
 
-This keeps the system modular and makes future changes easier.
+Its implementations include:
+
+- `DefaultFareStrategy`
+- `PeakHourFareStrategy`
+
+The overall design allows new strategies to be added with minimal changes to the existing system.
+
+## Conclusion
+
+RideWise demonstrates the practical application of SOLID principles in a small Java application.
+
+The use of focused services, small interfaces, and injected strategies keeps the system modular, maintainable, and extensible while avoiding unnecessary complexity.
